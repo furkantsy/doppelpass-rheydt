@@ -1,0 +1,48 @@
+# Baut bei jeder Änderung automatisch die Android-App (APK) und stellt sie unter "Releases" bereit.
+name: Android-App bauen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.4.1
+
+jobs:
+  android:
+    runs-on: ubuntu-22.04
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Godot einrichten
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/ ~/.config/
+          mv /root/.config/godot ~/.config/godot
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+
+      - name: Dateien importieren
+        run: godot --headless --import || true
+
+      - name: APK bauen
+        run: |
+          mkdir -p build
+          godot --headless --export-debug "Android" build/doppelpass-rheydt.apk
+          ls -la build
+
+      - name: Als Release bereitstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: "Doppelpass Rheydt – Version 0.1.${{ github.run_number }}"
+          body: |
+            Zum Installieren auf dem Handy: unten bei "Assets" auf **doppelpass-rheydt.apk** tippen, herunterladen und öffnen.
+            Beim ersten Mal fragt Android, ob du Apps aus dieser Quelle erlauben willst – einmal erlauben.
+          files: build/doppelpass-rheydt.apk
+          make_latest: true
