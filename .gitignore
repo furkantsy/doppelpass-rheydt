@@ -1,3 +1,8 @@
 .godot/
 build/
 *.import.tmp
+# von Godot beim Import aus der Stadt-Datei entpackte Texturen
+data/rheydt_city_*.jpg
+data/rheydt_city_*.png
+data/rheydt_city_*.jpg.import
+data/rheydt_city_*.png.import
