@@ -97,13 +97,16 @@ func _setup_env() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 1.0
+	env.ambient_light_energy = 1.3
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 1.25
 	env.ssao_enabled = true
 	env.ssao_radius = 1.4
-	env.ssao_intensity = 2.2
+	env.ssao_intensity = 2.0
+	env.ssil_enabled = true
+	env.ssil_radius = 4.0
+	env.ssil_intensity = 0.8
 	env.ssao_power = 1.6
 	env.ssao_detail = 0.6
 	env.glow_enabled = true
@@ -207,6 +210,7 @@ func _spawn_parked(first: bool) -> void:
 			c.rotation.y = s[2]
 			cars.append(c)
 			spawned_slots[i] = c
+			_static_visible(i, false)
 	# weit entfernte, unberührte Autos entfernen
 	for i in spawned_slots.keys():
 		var c = spawned_slots[i]
@@ -214,9 +218,20 @@ func _spawn_parked(first: bool) -> void:
 			spawned_slots.erase(i)
 			continue
 		if c != current_car and c.global_position.distance_to(p) > 110.0:
+			var untouched: bool = c.global_position.distance_to(Vector3(slots[i][0], c.global_position.y, slots[i][1])) < 0.8
 			cars.erase(c)
 			c.queue_free()
 			spawned_slots.erase(i)
+			if untouched:
+				_static_visible(i, true)
+
+func _static_visible(i: int, on: bool) -> void:
+	var refs: Dictionary = get_meta("slot_static", {})
+	if not refs.has(i):
+		return
+	for r in refs[i]:
+		var tr: Transform3D = r[2]
+		r[0].set_instance_transform(r[1], tr if on else Transform3D(Basis().scaled(Vector3(0.001, 0.001, 0.001)), tr.origin))
 
 func _street_name() -> String:
 	var p := player.global_position

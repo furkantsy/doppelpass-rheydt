@@ -15,6 +15,7 @@ static func build(root: Node3D, W: Dictionary) -> void:
 	_collisions(root, W)
 	_windows(root, W.get("windows", []))
 	_trees(root, W.get("trees", []))
+	root.set_meta("slot_static", _static_cars(root, W))
 	_lamps(root, W.get("lamps", []))
 	_signs(root, W.get("signs", []))
 	_shops(root, W.get("shops", []))
@@ -195,11 +196,11 @@ static func _tree_mesh() -> Array:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for c in 9:
-		var a := TAU * c / 9.0 + rng.randf_range(-0.3, 0.3)
-		var r := 0.0 if c == 0 else rng.randf_range(1.0, 1.9)
-		var ctr := Vector3(cos(a) * r, (6.7 if c == 0 else rng.randf_range(4.4, 6.2)) - 2.3, sin(a) * r)
-		var s := rng.randf_range(1.6, 2.1)
+	for c in 14:
+		var a := TAU * c / 14.0 + rng.randf_range(-0.3, 0.3)
+		var r := 0.0 if c == 0 else rng.randf_range(0.8, 2.3)
+		var ctr := Vector3(cos(a) * r, (7.0 if c == 0 else rng.randf_range(4.2, 7.0)) - 2.3, sin(a) * r)
+		var s := rng.randf_range(1.5, 2.2)
 		for k in 3:
 			var ax := Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), k * PI / 3.0 + rng.randf(), rng.randf_range(-0.3, 0.3)))
 			var vx: Vector3 = ax.x * s
@@ -228,20 +229,110 @@ static func _trees(root: Node3D, trees: Array) -> void:
 	var ms := _tree_mesh()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for part in 2:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = ms[part]
-		mm.instance_count = trees.size()
-		rng.seed = 11
-		for i in trees.size():
-			var s := rng.randf_range(0.85, 1.35)
-			var yaw := rng.randf_range(0, TAU)
-			var bas := Basis(Vector3.UP, yaw).scaled(Vector3(s, s, s))
-			mm.set_instance_transform(i, Transform3D(bas, Vector3(trees[i][0], 2.3 * s, trees[i][1])))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		root.add_child(mmi)
+	var xf: Array = []
+	for t in trees:
+		var s := (float(t[2]) if t.size() > 2 else 1.0) * rng.randf_range(0.9, 1.25)
+		var yaw := rng.randf_range(0, TAU)
+		var bas := Basis(Vector3.UP, yaw).scaled(Vector3(s * rng.randf_range(0.9, 1.1), s, s * rng.randf_range(0.9, 1.1)))
+		xf.append(Transform3D(bas, Vector3(t[0], 2.3 * s, t[1])))
+	# nach Kacheln aufteilen, damit weit entfernte Bäume nicht mitgezeichnet werden
+	var tiles := {}
+	for tr in xf:
+		var k := "%d,%d" % [floori(tr.origin.x / 120.0), floori(tr.origin.z / 120.0)]
+		if not tiles.has(k):
+			tiles[k] = []
+		tiles[k].append(tr)
+	for k in tiles:
+		for part in 2:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = ms[part]
+			mm.instance_count = tiles[k].size()
+			for i in tiles[k].size():
+				mm.set_instance_transform(i, tiles[k][i])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.visibility_range_end = 420.0
+			root.add_child(mmi)
+
+# ---------- Abgestellte Autos (Parkplätze und Straßenrand), als Instanzen ----------
+const CAR_KINDS := ["hatch", "sedan", "kombi", "suv", "van", "hatch", "kombi"]
+const CAR_COLORS := ["#1c2733", "#8c1d18", "#e8e6e1", "#2d2f33", "#46607a", "#5a5f63", "#0f3d2e", "#b8860b", "#202020", "#7d8590", "#c0c4c8", "#d9d9d6", "#2a3f66", "#5b2b2b"]
+static func _car_parts(kind: String) -> Array:
+	var sc: Node3D = load("res://assets/models/car_%s.glb" % kind).instantiate()
+	var out: Array = []
+	var stack: Array = [[sc, Transform3D()]]
+	while stack.size() > 0:
+		var it = stack.pop_back()
+		var n: Node = it[0]
+		var tr: Transform3D = it[1]
+		if n is Node3D and n != sc:
+			tr = tr * (n as Node3D).transform
+		if n is MeshInstance3D:
+			out.append([(n as MeshInstance3D).mesh, tr, String(n.name)])
+		for c in n.get_children():
+			stack.append([c, tr])
+	sc.free()
+	return out
+
+static func _static_cars(root: Node3D, W: Dictionary) -> Dictionary:
+	var list: Array = []
+	var slots: Array = W.get("parking", [])
+	for i in slots.size():
+		list.append([slots[i][0], slots[i][1], slots[i][2], i % 7, i % CAR_COLORS.size(), i])
+	var lots: Array = W.get("lotCars", [])
+	for j in lots.size():
+		list.append([lots[j][0], lots[j][1], lots[j][2], (j * 3) % 7, (j * 5) % CAR_COLORS.size(), -1])
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	paint.metallic = 0.45
+	paint.roughness = 0.3
+	paint.clearcoat_enabled = true
+	paint.clearcoat = 1.0
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.06, 0.08, 0.1)
+	glass.metallic = 0.3
+	glass.roughness = 0.04
+	var groups := {} # "kind|tile" -> Array von Autos
+	for c in list:
+		var k := "%d|%d,%d" % [c[3], floori(c[0] / 90.0), floori(c[1] / 90.0)]
+		if not groups.has(k):
+			groups[k] = []
+		groups[k].append(c)
+	var parts_cache := {}
+	var slot_ref := {}
+	for k in groups:
+		var cars: Array = groups[k]
+		var kind: String = CAR_KINDS[int(k.get_slice("|", 0))]
+		if not parts_cache.has(kind):
+			parts_cache[kind] = _car_parts(kind)
+		for part in parts_cache[kind]:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = part[2] == "body"
+			mm.mesh = part[0]
+			mm.instance_count = cars.size()
+			for i in cars.size():
+				var c = cars[i]
+				var tr: Transform3D = Transform3D(Basis(Vector3.UP, float(c[2])), Vector3(c[0], 0.0, c[1])) * (part[1] as Transform3D)
+				mm.set_instance_transform(i, tr)
+				if mm.use_colors:
+					mm.set_instance_color(i, Color(CAR_COLORS[c[4]]))
+				if int(c[5]) >= 0:
+					if not slot_ref.has(int(c[5])):
+						slot_ref[int(c[5])] = []
+					slot_ref[int(c[5])].append([mm, i, tr])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.visibility_range_end = 120.0
+			if part[2] == "body":
+				mmi.material_override = paint
+			elif part[2] == "glass":
+				mmi.material_override = glass
+			else:
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(mmi)
+	return slot_ref
 
 # ---------- Laternen ----------
 static func _lamps(root: Node3D, lamps: Array) -> void:
