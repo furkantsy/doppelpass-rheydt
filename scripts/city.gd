@@ -38,6 +38,9 @@ static func _fix(n: Node) -> void:
 				bm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				if mn.begins_with("f_") or mn == "shopF":
 					bm.emission_enabled = false
+				# Dachflächen und Giebel beidseitig zeichnen (sonst fehlt je nach Blickwinkel eine Dachseite)
+				if mn.begins_with("roof") or mn == "brick" or mn.begins_with("f_") or mn == "spire":
+					bm.cull_mode = BaseMaterial3D.CULL_DISABLED
 				if mn == "groundBase":
 					bm.albedo_color = Color(0.42, 0.41, 0.38)
 		var flat := false
