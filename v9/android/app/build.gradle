@@ -1,0 +1,40 @@
+// Android-Hülle für das Browserspiel V9. Die Spieldateien aus v9/public werden beim Bauen nach assets/www kopiert.
+plugins { id 'com.android.application' }
+
+def run = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'de.furkantsy.doppelpass.v9'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'de.furkantsy.doppelpass.v9'
+        minSdk 24
+        targetSdk 34
+        versionCode run
+        versionName "0.9.${run}"
+    }
+    signingConfigs {
+        // Öffentlicher Test-Schlüssel: reicht zum Selbstinstallieren, damit Updates über die alte Version passen.
+        // Für eine Veröffentlichung im Play Store einen eigenen geheimen Schlüssel verwenden.
+        test {
+            storeFile file('../signing/test-v9.p12')
+            storeType 'pkcs12'
+            storePassword 'doppelpass-test'
+            keyAlias 'doppelpass'
+            keyPassword 'doppelpass-test'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.test
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    androidResources {
+        noCompress 'webp', 'glb', 'wav'
+    }
+}

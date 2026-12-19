@@ -1,0 +1,9 @@
+node_modules/
+*.sqlite*
+*.keystore
+*.jks
+*.apk
+*.onnx*
+godot/.godot/
+tools/gracht-v6/out/
+.env*

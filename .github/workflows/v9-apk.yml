@@ -1,0 +1,59 @@
+# Baut aus dem Browserspiel V9 (Ordner v9) eine Android-App und stellt sie unter "Releases" bereit.
+name: V9 als Android-App bauen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'v9/**'
+      - '.github/workflows/v9-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Java einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Spieldateien in die App packen
+        run: |
+          mkdir -p v9/android/app/src/main/assets/www
+          cp -r v9/public/. v9/android/app/src/main/assets/www/
+          du -sh v9/android/app/src/main/assets/www
+
+      - name: APK bauen
+        working-directory: v9/android
+        run: gradle --no-daemon assembleRelease
+
+      - name: APK umbenennen
+        run: |
+          cp v9/android/app/build/outputs/apk/release/app-release.apk doppelpass-v9.apk
+          ls -la doppelpass-v9.apk
+
+      - name: Als Release bereitstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.9.${{ github.run_number }}
+          name: "Doppelpass V9 – Grenzlandstadion, 11 gegen 11 (0.9.${{ github.run_number }})"
+          body: |
+            Zum Installieren auf dem Handy: unten bei "Assets" auf **doppelpass-v9.apk** tippen, herunterladen und öffnen.
+            Beim ersten Mal fragt Android, ob du Apps aus dieser Quelle erlauben willst – einmal erlauben.
+            Die App heißt auf dem Handy "Doppelpass V9" und läuft neben der Godot-Testversion.
+            Online-Spiele mit Freunden brauchen weiterhin den Spielserver (node server.mjs).
+          files: doppelpass-v9.apk
+          make_latest: true
