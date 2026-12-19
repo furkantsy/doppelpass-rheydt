@@ -4,6 +4,9 @@ name: Android-App bauen
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'v9/**'
+      - '.github/workflows/v9-apk.yml'
   workflow_dispatch:
 
 permissions:
