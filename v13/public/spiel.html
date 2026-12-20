@@ -1,0 +1,76 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no,viewport-fit=cover"><title>DOPPELPASS – Rheydt</title>
+<style>
+@font-face{font-family:dp;src:url(/type.ttf)}
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#081311;color:#fafaf7;font:500 clamp(13px,3.55vh,20px)/1.4 Arial,sans-serif;--lime:#cafa63;--mint:#66f3d9}
+canvas,#screen,#touch,#help,#shade{position:fixed;inset:0;width:100%;height:100%}#hud,#shade{pointer-events:none}
+#screen{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:4vh max(6vw,env(safe-area-inset-left));background:linear-gradient(90deg,#061010f7,#081312ad 55%,#04080838);z-index:5}
+#screen.cover{background:linear-gradient(90deg,#03090888,transparent 65%),url(/cover.webp) 74% 8% / cover no-repeat}
+[hidden]{display:none!important}h1,h2,.display,button{font-family:dp;font-weight:400;text-transform:uppercase;line-height:.98;margin:0}h1{font-size:min(19vh,12.7vw);letter-spacing:-.043em;text-shadow:0 .06em #0d111866}h2{font-size:min(10vh,6vw);margin-bottom:1vh}
+small,.small{font-size:clamp(10px,2.77vh,15px);letter-spacing:.13em;font-weight:800;text-transform:uppercase}
+.top{position:absolute;top:5vh;left:6vw;right:5vw;display:flex;align-items:center;justify-content:space-between}
+.gold,b{color:var(--lime)}.mint{color:var(--mint)}.row{display:flex;gap:1.55vh;align-items:center;margin-top:1.7vh;flex-wrap:wrap}
+button,input{cursor:pointer;border:1px solid #ffffff50;color:#fff;background:#101c1ccf;border-radius:4px;padding:0 3vh;min-height:clamp(36px,10.8vh,76px);font-size:clamp(18px,5vh,34px);display:flex;align-items:center;justify-content:center;gap:1.5vh}
+button:active{transform:scale(.965);filter:brightness(.85)}button:hover{border-color:white}.main{color:#0a1a14;background:var(--lime);border:0}.big{width:min(68vh,45vw);justify-content:space-between;min-height:clamp(42px,12.6vh,85px);font-size:clamp(22px,6.4vh,44px)}
+.mini{font-size:clamp(16px,4.14vh,27px);min-height:clamp(32px,8.5vh,55px);padding:0 2.45vh}
+p{margin:2vh 0 2.3vh;color:#ebefea;max-width:min(66vw,38em)}#screen.center{align-items:center;text-align:center;background:#061212de;backdrop-filter:blur(7px)}
+#screen.dialog{justify-content:flex-end;background:linear-gradient(0deg,#020b0dfc 1%,#031013c9 32%,#03101300 67%);padding-bottom:7vh}
+#screen.dialog p{margin:1vh 0;max-width:70vw;font-size:clamp(15px,4.6vh,24px)}
+.dialog button{position:absolute;right:6vw;bottom:8vh}
+input{width:9em;user-select:text;font:700 clamp(16px,4.7vh,32px) monospace;text-align:center;letter-spacing:.08em;text-transform:uppercase}
+#msg{position:fixed;top:18%;left:50%;transform:translateX(-50%);background:#071722dc;padding:.45em .9em;color:white;text-align:center;pointer-events:none;z-index:8;border-radius:4px;font-size:clamp(12px,3.25vh,19px);max-width:74vw;width:max-content}
+#touch button{position:absolute;border-radius:50%;width:14vh;height:14vh;padding:0;background:#08111270;border:1.5px solid #ffffff87;min-height:0;font:400 clamp(12px,3.55vh,26px) dp;text-shadow:0 1px 3px #000}
+#touch button.strong{width:19vh;height:19vh;background:#20370ba6;color:var(--lime);border-color:var(--lime);font-size:4.2vh}
+#touch button.on{background:#a4ec43c9;color:#111;text-shadow:none}
+#touch #pause,#touch #phone{border-radius:5px;width:10vh;height:9vh;right:3vw;top:4vh;font-size:4.4vh}
+#touch #phone{right:calc(3vw + 12vh);width:auto;padding:0 2.2vh;font-size:3.6vh}
+#touch #act{border-radius:4px;width:auto;height:10vh;right:28vw;bottom:22vh;padding:0 2.4vh;background:var(--lime);color:#071914;text-shadow:none}
+#joy{position:fixed;bottom:9vh;left:7vw;width:31vh;height:31vh;border-radius:50%;background:#17273a33;border:1.5px solid #ffffff87;display:grid;place-items:center;pointer-events:none}
+#knob{height:39%;width:39%;border-radius:50%;background:#ffffff4f;border:2px solid white}
+.sheet{max-height:58vh;overflow-y:auto;touch-action:pan-y;width:min(78vw,740px);display:grid;grid-template-columns:repeat(2,1fr);gap:1vh;text-align:left}
+.sheet *{touch-action:pan-y}.sheet button{font-size:4.2vh;padding:0 2vh;justify-content:space-between}
+#turn{display:none}
+@media(orientation:portrait){#turn{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#101d25;text-align:center;font:9vw dp;color:var(--lime);cursor:pointer}#turn span{display:block;color:white;font:16px Arial;line-height:1.6}}
+@media(max-height:330px){button{min-height:29px}h1{font-size:15vh}.top{top:2vh}p{margin:1vh 0}}
+#touch #mag{position:absolute;bottom:1vh;left:45%;width:22%;height:11vh;border:0;border-radius:4px;background:transparent}
+#ring{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at bottom,#020d13be,transparent 70%)}
+#ring div{border-radius:100%;position:absolute;transform:translate(-50%,-50%);background:#10232b;width:17vh;height:17vh;display:grid;place-items:center;color:white;font:4vh dp;border:1px solid white}
+#ring div.picked,#joy.fast #knob{background:var(--lime);color:#082223}
+#joy.fast{border-color:var(--lime)}
+#joy.fast:after{content:"SPRINT";position:absolute;top:-5vh;color:var(--lime);font:3.6vh dp;text-shadow:1px 1px 3px #000}
+#touch #use.strong{font-size:3.4vh}
+#touch #shoot{font-size:3.95vh}
+#touch button{box-shadow:inset 0 0 2vh #0a161333}
+#touch #phone,#touch #pause{top:3.5vh}
+#screen.talk{justify-content:flex-end;background:linear-gradient(0deg,#061310f9 6%,#081113b8 32%,#03101305 61%);padding-bottom:6vh}#screen.talk p{margin:1vh 0;font-size:4.7vh}#screen.talk .row{margin-top:1.6vh}
+#touch #use.strong{font-size:3.26vh}#screen.cover .mini{padding:0 1.94vh}
+
+#screen.mobile8{align-items:flex-end;justify-content:center;padding:0 6vw;background:linear-gradient(90deg,transparent,#0010134a)}
+.device{height:94vh;width:54vh;max-width:57vw;border:.98vh solid #0a1018;box-shadow:0 1.8vh 8vh #0009,0 0 0 .26vh #7a8a91;border-radius:6.4vh;padding:1.75vh 2.8vh .45vh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 116% 5%,#577da9 0%,transparent 55%),radial-gradient(ellipse at -22% 95%,#1f8571,transparent 58%),linear-gradient(149deg,#112234,#0b1021);font:500 2.9vh/1.26 Arial;animation:raise8 .23s ease-out;overflow:hidden}
+@keyframes raise8{from{transform:translateY(12vh);opacity:.2}}
+.device header{display:flex;align-items:center;justify-content:space-between;padding:0 1.8vh;margin-bottom:1.65vh;font-weight:bold;font-size:2.43vh}
+.device header i{background:#050a11;width:12.3vh;height:3.26vh;border-radius:2vh}
+.widget8{border-radius:3vh;background:#02182785;display:grid;gap:.45vh;padding:1.9vh 2.6vh;font-size:2.64vh}
+.widget8 small{font:bold 2vh Arial;color:#c5ff76}
+.device strong{display:block;font:bold 5.2vh Arial;letter-spacing:-.24vh}
+.apps8{display:grid;grid-template-columns:repeat(3,1fr);flex:1;padding:1.2vh 0}
+.device button{text-transform:none;font-family:Arial;min-height:0;border:0;padding:0;gap:.8vh}
+.device .app8{flex-direction:column;font-size:2.49vh;background:none;line-height:1.16}
+.app8 span{border-radius:2.35vh;width:8.45vh;height:8.45vh;display:grid;place-items:center;box-shadow:inset 0 .55vh 1.4vh #ffffff2b,0 .3vh 1vh #0003}
+.app8 svg{width:5.4vh}
+.device .return8,.device .gesture{flex:none;height:6.8vh;border-radius:3.7vh;background:#ffffff20;font-size:2.84vh}
+.device .gesture{height:4vh;background:none}
+.gesture span{width:19vh;height:.9vh;border-radius:1vh;background:white}
+.device h3{margin:1vh 0 1.8vh;font-size:4.7vh}
+.device .list8{flex:1;overflow-y:auto;scrollbar-width:thin;margin-bottom:1.4vh}
+.list8,.list8 *{touch-action:pan-y}
+.device .list8 button,.device article{width:100%;margin-bottom:1vh;min-height:9.9vh;font-size:2.85vh;line-height:1.22;background:#03162194;border-radius:2.33vh;justify-content:space-between;text-align:left;padding:1.88vh}
+.device article{line-height:1.45}
+.device .list8 b{white-space:nowrap;font-size:2.45vh}
+#touch button#use{font-size:3.47vh}
+
+</style></head>
+<body><canvas id="world"></canvas><canvas id="hud"></canvas><div id="shade"></div>
+<div id="touch" hidden></div><div id="screen" class="cover"><h1>DOPPELPASS</h1><p id="boot">Rheydt wird geladen …</p></div><div id="msg" hidden></div>
+<div id="turn"><div>DOPPELPASS<span>Handy quer drehen<br>oder für Vollbild tippen</span></div></div>
+<script>window.onerror=function(m){document.getElementById('msg').hidden=false;document.getElementById('msg').textContent=m}</script><script src="/spiel.js?v=13" defer></script></body></html>

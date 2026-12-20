@@ -7,6 +7,8 @@ on:
     paths-ignore:
       - 'v9/**'
       - '.github/workflows/v9-apk.yml'
+      - 'v13/**'
+      - '.github/workflows/v13-apk.yml'
   workflow_dispatch:
 
 permissions:

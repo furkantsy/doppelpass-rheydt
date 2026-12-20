@@ -1,0 +1,59 @@
+# Baut aus dem Spiel ab V13 (Ordner v13) die Android-App "Doppelpass" und stellt sie unter "Releases" bereit.
+name: V13 als Android-App bauen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'v13/**'
+      - '.github/workflows/v13-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Java einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Spieldateien in die App packen
+        run: |
+          mkdir -p v13/android/app/src/main/assets/www
+          cp -r v13/public/. v13/android/app/src/main/assets/www/
+          du -sh v13/android/app/src/main/assets/www
+
+      - name: APK bauen
+        working-directory: v13/android
+        run: gradle --no-daemon assembleRelease
+
+      - name: APK umbenennen
+        run: |
+          cp v13/android/app/build/outputs/apk/release/app-release.apk doppelpass-v13.apk
+          ls -la doppelpass-v13.apk
+
+      - name: Als Release bereitstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.13.${{ github.run_number }}
+          name: "Doppelpass V13 – Stadt, Autos, NPCs, Polizei, Geschäfte (0.13.${{ github.run_number }})"
+          body: |
+            Zum Installieren auf dem Handy: unten bei "Assets" auf **doppelpass-v13.apk** tippen, herunterladen und öffnen.
+            Beim ersten Mal fragt Android, ob du Apps aus dieser Quelle erlauben willst – einmal erlauben.
+            Die App heißt auf dem Handy "Doppelpass" und läuft neben der V9- und der Godot-Testversion. Spätere Versionen installieren sich darüber, der Spielstand bleibt.
+            Online-Spiele mit Freunden brauchen weiterhin den Spielserver (node server.mjs).
+          files: doppelpass-v13.apk
+          make_latest: true
